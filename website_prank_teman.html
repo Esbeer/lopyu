@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kejutan Spesial Untukmu!</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti for the ending reveal -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .shake-element {
+            animation: shake 0.5s infinite;
+        }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(0px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(2px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(2px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .glitch-text {
+            animation: glitch 1s linear infinite;
+        }
+        @keyframes glitch {
+            2%, 64% { text-shadow: 2px -3px 0 #ff0055, -2px 3px 0 #00ffca; }
+            4%, 61% { text-shadow: 0px 0px 0 #ff0055, 0px 0px 0 #00ffca; }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
+
+    <script>
+        // Custom Audio synthesizer to prevent using external URLs that can break
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+            playBeep(freq = 440, duration = 0.1, type = 'sine') {
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+            playBuzzer() {
+                this.playBeep(150, 0.3, 'sawtooth');
+            }
+            playSuccess() {
+                this.playBeep(523.25, 0.1, 'sine'); // C5
+                setTimeout(() => this.playBeep(659.25, 0.1, 'sine'), 100); // E5
+                setTimeout(() => this.playBeep(783.99, 0.2, 'sine'), 200); // G5
+            }
+            playAlarmLoop() {
+                this.init();
+                this.alarmInterval = setInterval(() => {
+                    this.playBeep(880, 0.15, 'triangle');
+                    setTimeout(() => this.playBeep(660, 0.15, 'triangle'), 150);
+                }, 300);
+            }
+            stopAlarm() {
+                if (this.alarmInterval) {
+                    clearInterval(this.alarmInterval);
+                }
+            }
+            playVictoryMelody() {
+                this.init();
+                const notes = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+                notes.forEach((freq, idx) => {
+                    setTimeout(() => {
+                        this.playBeep(freq, 0.15, 'sine');
+                    }, idx * 180);
+                });
+            }
+        }
+        const sfx = new SoundFX();
+    </script>
+
+    <main class="flex-grow flex items-center justify-center p-4 md:p-8">
+        
+        <!-- SECTION 1: Generator Dashboard (Visible if no query params) -->
+        <div id="generator-section" class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-2xl relative overflow-hidden transition-all duration-300">
+            <div class="absolute -top-10 -right-10 w-40 h-40 bg-pink-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-violet-500/10 rounded-full blur-3xl"></div>
+
+            <div class="text-center mb-8">
+                <span class="px-3 py-1 bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded-full text-xs font-semibold uppercase tracking-wider">
+                    <i class="fa-solid fa-ghost mr-1.5 animate-bounce"></i>Prank Generator
+                </span>
+                <h1 class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-400 mt-3">
+                    Prank Teman Kamu!
+                </h1>
+                <p class="text-slate-400 text-sm mt-2">
+                    Buat link jebakan khusus untuk menjahili temanmu sampai kesal. Aman, seru, dan bikin ngakak!
+                </p>
+            </div>
+
+            <!-- Form -->
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Nama Target Prank</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                            <i class="fa-solid fa-user"></i>
+                        </span>
+                        <input type="text" id="target-name" placeholder="Contoh: Budi, Andi, Siska" 
+                            class="w-full pl-10 pr-4 py-3 bg-slate-950 border border-slate-800 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 rounded-xl outline-none text-slate-100 transition-all placeholder:text-slate-600">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Tema Jebakan</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="selectTheme('gift')" id="theme-btn-gift" class="theme-select-btn p-4 rounded-xl border text-left transition-all bg-purple-950/20 border-purple-500/50 text-purple-200">
+                            <i class="fa-solid fa-gift text-2xl mb-2 text-purple-400"></i>
+                            <div class="font-semibold text-sm">Dana Kaget</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Klaim saldo E-Wallet palsu</div>
+                        </button>
+                        <button onclick="selectTheme('iq')" id="theme-btn-iq" class="theme-select-btn p-4 rounded-xl border border-slate-800 text-left transition-all bg-slate-950 hover:bg-slate-900/50 text-slate-300">
+                            <i class="fa-solid fa-brain text-2xl mb-2 text-rose-400"></i>
+                            <div class="font-semibold text-sm">Tes IQ & Psikologi</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Ujian IQ tersulit nan kocak</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button onclick="generatePrankLink()" class="w-full py-3.5 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-bold rounded-xl shadow-lg shadow-purple-500/20 transition-all flex items-center justify-center gap-2 transform active:scale-95">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Buat Link Prank
+                    </button>
+                </div>
+            </div>
+
+            <!-- Link Generator Output (Hidden by default) -->
+            <div id="link-output-area" class="mt-6 p-4 bg-slate-950 rounded-xl border border-slate-800 hidden scale-95 opacity-0 transition-all duration-300">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-green-400 mb-1.5 flex items-center justify-between">
+                    <span>Link Prank Siap Dikirim!</span>
+                    <span class="text-[10px] text-slate-500 normal-case">Kirim lewat WA / Sosmed</span>
+                </label>
+                <div class="flex gap-2">
+                    <input type="text" id="generated-url" readonly class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-purple-300 outline-none select-all">
+                    <button onclick="copyPrankLink()" id="btn-copy" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap active:scale-95">
+                        <i class="fa-solid fa-copy"></i> Salin
+                    </button>
+                </div>
+                
+                <div class="mt-4 pt-3 border-t border-slate-900/50 flex flex-col sm:flex-row gap-2 justify-between items-center">
+                    <span class="text-[11px] text-slate-500 italic flex items-center gap-1">
+                        <i class="fa-solid fa-circle-info text-purple-400"></i>
+                        Mau tes prank-nya sendiri dulu?
+                    </span>
+                    <button onclick="previewPrankSelf()" class="w-full sm:w-auto px-3 py-1.5 bg-purple-600/20 hover:bg-purple-600/40 text-purple-300 text-xs font-bold rounded-lg border border-purple-500/30 transition-all flex items-center justify-center gap-1.5 active:scale-95">
+                        <i class="fa-solid fa-eye"></i> Uji Coba Prank
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: Victim Welcome Page (Gift Theme) -->
+        <div id="victim-gift-welcome" class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-center hidden">
+            <div class="w-20 h-20 bg-purple-500/20 border border-purple-500/30 text-purple-400 rounded-full flex items-center justify-center mx-auto text-3xl mb-4 animate-bounce">
+                <i class="fa-solid fa-gift"></i>
+            </div>
+            <h1 class="text-2xl font-black text-white leading-snug">
+                Halo <span class="victim-name text-yellow-400 font-extrabold">Kamu</span>! 👋
+            </h1>
+            <p class="text-slate-300 text-sm mt-3 leading-relaxed">
+                Kamu terpilih menjadi salah satu pemenang terpilih program <span class="text-emerald-400 font-semibold">"Berkah Kaget E-Wallet 2026"</span> sebesar:
+            </p>
+            <div class="my-5 p-4 bg-slate-950 border border-emerald-500/20 rounded-xl">
+                <span class="block text-xs text-slate-500 uppercase font-semibold">Total Saldo Diperoleh</span>
+                <span class="text-3xl font-extrabold text-emerald-400 tracking-wide">Rp 1.500.000</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mb-5">
+                *Tenggat waktu klaim tersisa 15 menit lagi. Jangan sampai hangus!
+            </p>
+            <button onclick="startGiftPrankChallenge()" class="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-base rounded-xl shadow-lg shadow-emerald-500/20 transform hover:-translate-y-0.5 active:scale-95 transition-all">
+                KLAIM SALDO SEKARANG <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+        </div>
+
+        <!-- SECTION 2.2: Victim Welcome Page (IQ Theme) -->
+        <div id="victim-iq-welcome" class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-center hidden">
+            <div class="w-20 h-20 bg-rose-500/20 border border-rose-500/30 text-rose-400 rounded-full flex items-center justify-center mx-auto text-3xl mb-4 animate-pulse">
+                <i class="fa-solid fa-brain"></i>
+            </div>
+            <h1 class="text-2xl font-black text-white leading-snug">
+                Ujian IQ & Mental <span class="victim-name text-yellow-400 font-extrabold">Kamu</span>
+            </h1>
+            <p class="text-slate-300 text-sm mt-3 leading-relaxed">
+                Sistem mendeteksi bahwa kamu perlu mengukur tingkat stres dan IQ kamu hari ini. Ikuti tes singkat berstandar nasional ini.
+            </p>
+            <div class="my-5 p-4 bg-slate-950 border border-rose-500/20 rounded-xl flex items-center justify-around text-center">
+                <div>
+                    <span class="block text-xs text-slate-500 font-semibold">Pertanyaan</span>
+                    <span class="text-lg font-bold text-rose-400">3 Soal</span>
+                </div>
+                <div class="h-8 w-[1px] bg-slate-800"></div>
+                <div>
+                    <span class="block text-xs text-slate-500 font-semibold">Tingkat Akurasi</span>
+                    <span class="text-lg font-bold text-rose-400">99.8%</span>
+                </div>
+            </div>
+            <button onclick="startIqPrankChallenge()" class="w-full py-4 bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-base rounded-xl shadow-lg shadow-rose-500/20 transform hover:-translate-y-0.5 active:scale-95 transition-all">
+                MULAI TES SEKARANG <i class="fa-solid fa-play ml-1"></i>
+            </button>
+        </div>
+
+        <!-- SECTION 3: Active Prank Playground (Game Area) -->
+        <div id="prank-gameplay-area" class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl hidden relative min-h-[400px] flex flex-col justify-between">
+            
+            <!-- Dynamic header depending on stage -->
+            <div class="border-b border-slate-800 pb-4 mb-4">
+                <div class="flex justify-between items-center text-xs text-slate-400 mb-1.5">
+                    <span id="game-status-label" class="font-semibold uppercase tracking-wider text-purple-400">Tahap Verifikasi Keamanan</span>
+                    <span id="game-progress" class="font-mono bg-slate-950 px-2 py-0.5 rounded">1 dari 3</span>
+                </div>
+                <div class="w-full h-1 bg-slate-950 rounded-full overflow-hidden">
+                    <div id="game-progress-bar" class="h-full bg-purple-500 transition-all duration-300" style="width: 33%"></div>
+                </div>
+            </div>
+
+            <!-- STAGE A: The Impossible Captcha -->
+            <div id="stage-captcha" class="flex-grow flex flex-col justify-center py-4">
+                <p class="text-center font-semibold text-slate-200 text-sm mb-4">Buktikan Anda bukan robot dengan memilih gambar yang tepat di bawah ini:</p>
+                <div class="bg-slate-950 p-4 border border-slate-800 rounded-xl">
+                    <div class="text-xs text-slate-400 mb-3 font-semibold bg-blue-500/10 text-blue-400 p-2.5 rounded-lg border border-blue-500/20">
+                        Pilih gambar: <strong class="underline decoration-2 text-white">"Foto Pacar Kamu yang Tidak Pernah Cuek"</strong>
+                    </div>
+                    <!-- 3x3 Grid of funny/impossible things -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="clickFakeCaptcha(1)" class="aspect-square bg-slate-900 hover:bg-slate-850 border border-slate-800 rounded-lg p-2 flex flex-col items-center justify-center text-2xl transition-all relative">
+                            👽 <span class="text-[8px] mt-1 text-slate-500">Alien Ganteng</span>
+                        </button>
+                        <button onclick="clickFakeCaptcha(2)" class="aspect-square bg-slate-900 hover:bg-slate-850 border border-slate-800 rounded-lg p-2 flex flex-col items-center justify-center text-2xl transition-all relative">
+                            🌫️ <span class="text-[8px] mt-1 text-slate-500">Masa Depan Cerah</span>
+                        </button>
+                        <button onclick="clickFakeCaptcha(3)" class="aspect-square bg-slate-900 hover:bg-slate-850 border border-slate-800 rounded-lg p-2 flex flex-col items-center justify-center text-2xl transition-all relative">
+                            🦄 <span class="text-[8px] mt-1 text-slate-500">Kuda Poni Pink</span>
+                        </button>
+                        <button onclick="clickFakeCaptcha(4)" class="aspect-square bg-slate-900 hover:bg-slate-850 border border-slate-800 rounded-lg p-2 flex flex-col items-center justify-center text-2xl transition-all relative">
+                            🦖 <span class="text-[8px] mt-1 text-slate-500">Dino Bucin</span>
+                        </button>
+                        <button onclick="clickFakeCaptcha(5)" class="aspect-square bg-slate-900 hover:bg-slate-850 border border-slate-800 rounded-lg p-2 flex flex-col items-center justify-center text-2xl transition-all relative">
+                            🍜 <span class="text-[8px] mt-1 text-slate-500">Mie Instan Dingin</span>
+                        </button>
+                        <button onclick="clickFakeCaptcha(6)" class="aspect-square bg-slate-900 hover:bg-slate-850 border border-slate-800 rounded-lg p-2 flex flex-col items-center justify-center text-2xl transition-all relative">
+                            🪞 <span class="text-[8px] mt-1 text-slate-500">Hantu Narsis</span>
+                        </button>
+                    </div>
+                    <div class="mt-3 flex justify-between items-center text-xs text-slate-500 border-t border-slate-900 pt-3">
+                        <span class="flex items-center gap-1"><i class="fa-solid fa-rotate-right hover:text-white cursor-pointer" onclick="refreshCaptcha()"></i> Muat Ulang</span>
+                        <button onclick="verifyCaptcha()" class="px-4 py-1.5 bg-blue-600 text-white rounded font-bold hover:bg-blue-700">Verifikasi</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STAGE B: The Runaway Button Area -->
+            <div id="stage-runaway" class="flex-grow flex flex-col justify-center items-center py-6 hidden relative overflow-hidden" style="min-height: 250px;">
+                <p class="text-center font-semibold text-slate-200 text-sm mb-2">Satu langkah terakhir!</p>
+                <p class="text-center text-slate-400 text-xs mb-8">Tekan tombol di bawah untuk mencairkan saldo hadiah langsung ke akun Anda.</p>
+                
+                <!-- Runaway Button itself -->
+                <button id="runaway-btn" 
+                    class="absolute px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-slate-950 font-black text-sm rounded-xl shadow-lg shadow-emerald-500/20 whitespace-nowrap transition-all duration-150 ease-out select-none active:scale-95"
+                    style="left: 50%; top: 50%; transform: translate(-50%, -50%);">
+                    🎁 CAIRKAN SALDO SEKARANG!
+                </button>
+            </div>
+
+            <!-- STAGE C: Weird IQ Test Questions -->
+            <div id="stage-iq" class="flex-grow flex flex-col justify-center py-4 hidden">
+                <div class="p-4 bg-slate-950 border border-slate-850 rounded-xl mb-4">
+                    <span class="text-[10px] uppercase font-bold text-rose-500 tracking-wider">Pertanyaan Analitik</span>
+                    <h3 class="text-sm font-bold text-white mt-1" id="iq-question-text">Apabila seekor kucing menyebrang jalan di malam hari tanpa lampu menyala, berapa sisa bulunya jika ia ketabrak becak?</h3>
+                </div>
+                <div class="space-y-2.5" id="iq-options-container">
+                    <!-- Options injected dynamically -->
+                </div>
+            </div>
+
+            <!-- Custom Custom Modal inside Prank Card for maximum annoyance -->
+            <div id="custom-alert-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+                <div id="custom-alert-box" class="bg-slate-900 border border-rose-500/30 rounded-xl p-5 max-w-xs text-center shadow-2xl scale-95 transition-all duration-200">
+                    <div class="w-12 h-12 bg-rose-500/10 text-rose-500 rounded-full flex items-center justify-center mx-auto text-xl mb-3">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <h4 class="text-sm font-bold text-white mb-2" id="alert-title">Sistem Error</h4>
+                    <p class="text-xs text-slate-400 leading-relaxed mb-4" id="alert-message">Kesalahan yang tidak diketahui terjadi.</p>
+                    <button onclick="closeCustomAlert()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg">
+                        OK, Saya Mengerti
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- SECTION 4: Fake Alarm & System Wipe Hacking Stage (Peak Annoyance) -->
+        <div id="prank-alarm-area" class="w-full max-w-md bg-rose-950/20 border-2 border-rose-600 rounded-2xl p-6 shadow-2xl shadow-rose-950/40 text-center hidden shake-element relative overflow-hidden">
+            <div class="absolute inset-0 bg-rose-600/5 pointer-events-none"></div>
+            
+            <div class="w-20 h-20 bg-rose-600/30 text-rose-500 rounded-full flex items-center justify-center mx-auto text-4xl mb-4 animate-ping">
+                <i class="fa-solid fa-radiation"></i>
+            </div>
+            
+            <h1 class="text-2xl font-black text-rose-500 tracking-wider uppercase glitch-text">
+                ⚠️ ANCAMAN TERDETEKSI ⚠️
+            </h1>
+            
+            <div class="my-4 p-4 bg-slate-950/80 border border-rose-500/30 rounded-xl text-left font-mono text-xs text-rose-400 space-y-1.5">
+                <div class="flex justify-between border-b border-rose-950/40 pb-1.5 mb-1.5">
+                    <span>STATUS:</span>
+                    <span class="font-bold animate-pulse text-red-500">KRITIS (99%)</span>
+                </div>
+                <p>&gt; IP Address: <span id="fake-ip">192.168.1.13</span></p>
+                <p>&gt; Mengakses Folder WhatsApp Media...</p>
+                <p>&gt; <span class="text-red-500">MENGHAPUS CHAT & FOTO KELUARGA...</span></p>
+                <p>&gt; Mengirim Spam 'Saya Sayang Kamu' ke Seluruh Kontak...</p>
+            </div>
+
+            <!-- Loading Bar -->
+            <div class="mb-4">
+                <div class="flex justify-between items-center text-xs text-rose-400 mb-1">
+                    <span>Sedang Menyebarkan Virus Ke Server...</span>
+                    <span id="hack-percentage">0%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden">
+                    <div id="hack-progress-bar" class="h-full bg-rose-600" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <p class="text-[11px] text-slate-400 leading-relaxed mb-5">
+                *Harap jangan menutup browser Anda untuk menghindari rusaknya komponen motherboard secara permanen.
+            </p>
+
+            <button onclick="abortHackingPrank()" id="abort-btn" class="w-full py-3.5 bg-rose-600 hover:bg-rose-700 text-white font-black text-sm rounded-xl tracking-wider shadow-lg active:scale-95 transition-all">
+                BATALKAN PENYEKATAN SISTEM! (Darurat)
+            </button>
+        </div>
+
+        <!-- SECTION 5: The Ultimate Prank Reveal Screen -->
+        <div id="prank-reveal-area" class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-2xl text-center hidden relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-42 h-42 bg-amber-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-10 -left-10 w-42 h-42 bg-teal-500/10 rounded-full blur-3xl"></div>
+            
+            <span class="text-6xl block mb-4 animate-bounce">😜</span>
+            <h1 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-orange-400 to-red-500">
+                CIE KENA PRANK!
+            </h1>
+            
+            <p class="text-slate-200 font-bold text-base mt-3">
+                Waduh, panik gak? Panik lah, masa enggak! 🤣
+            </p>
+
+            <p class="text-slate-400 text-sm mt-3 leading-relaxed">
+                Tenang saja <span class="victim-name text-yellow-400 font-extrabold">Kamu</span>, HP kamu aman kok! Tidak ada virus, tidak ada data yang dihapus, dan tentunya tidak ada saldo gratis sebesar 1,5 juta rupiah. Semuanya hanya <strong class="text-purple-400">candaan (prank)</strong> semata!
+            </p>
+
+            <div class="my-6 p-4 bg-slate-950/50 border border-slate-800 rounded-xl text-xs text-slate-400 text-left space-y-2">
+                <div class="font-bold text-slate-300 text-center border-b border-slate-800 pb-1.5 mb-1.5 flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-gauge-high text-yellow-500"></i> HASIL TES KESABARAN KAMU:
+                </div>
+                <p>💡 <span class="font-semibold text-slate-200">Tingkat Emosi:</span> Tinggi Sekali (99.9%)</p>
+                <p>💡 <span class="font-semibold text-slate-200">Kecepatan Klik Tombol Kabur:</span> Terlalu Lambat 🐢</p>
+                <p>💡 <span class="font-semibold text-slate-200">Saran:</span> Perbanyak minum air putih dan cepatlah balas chat temenmu yang bikin prank ini!</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="resetToGenerator()" class="py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Prank Balik Temanmu
+                </button>
+                <button onclick="celebratePrank()" class="py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-face-laugh-squint text-yellow-400"></i> Hujan Confetti Lagi
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-6 text-center border-t border-slate-900 text-xs text-slate-600">
+        <p>© 2026 Prank Teman Gila-Gilaan. Created for maximum laughter & annoyance.</p>
+        <p class="mt-1 text-[10px]">⚠️ Prank ini murni candaan untuk hiburan. Tidak menyimpan atau mencuri data pribadi apa pun.</p>
+    </footer>
+
+    <script>
+        // App State
+        let currentTheme = 'gift'; // Default theme
+        let victimName = 'Kamu';
+        let currentStage = 1; // Stage in gameplay
+        let runawayAttempts = 0;
+        let selectedAnswers = [];
+
+        // Catch DOM Elements
+        const generatorSec = document.getElementById('generator-section');
+        const victimGiftWelcome = document.getElementById('victim-gift-welcome');
+        const victimIqWelcome = document.getElementById('victim-iq-welcome');
+        const gameplayArea = document.getElementById('prank-gameplay-area');
+        const alarmArea = document.getElementById('prank-alarm-area');
+        const revealArea = document.getElementById('prank-reveal-area');
+        
+        // Stage sections inside gameplay
+        const stageCaptcha = document.getElementById('stage-captcha');
+        const stageRunaway = document.getElementById('stage-runaway');
+        const stageIq = document.getElementById('stage-iq');
+
+        const runawayBtn = document.getElementById('runaway-btn');
+
+        // On Page Load: Check URL parameters
+        window.onload = function() {
+            const params = new URLSearchParams(window.location.search);
+            const nameParam = params.get('name');
+            const themeParam = params.get('theme');
+
+            if (nameParam) {
+                // We have a victim!
+                victimName = decodeURIComponent(nameParam);
+                document.querySelectorAll('.victim-name').forEach(el => el.innerText = victimName);
+                
+                // Hide generator
+                generatorSec.classList.add('hidden');
+
+                if (themeParam === 'iq') {
+                    currentTheme = 'iq';
+                    victimIqWelcome.classList.remove('hidden');
+                } else {
+                    currentTheme = 'gift';
+                    victimGiftWelcome.classList.remove('hidden');
+                }
+            } else {
+                // Just regular generator mode
+                generatorSec.classList.remove('hidden');
+            }
+
+            // Bind mouse & touch events for runaway button
+            runawayBtn.addEventListener('mouseover', triggerRunaway);
+            runawayBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault(); // prevent instant click
+                triggerRunaway();
+            });
+            runawayBtn.addEventListener('click', function(e) {
+                // If they magically click it (or on extremely slow setups)
+                sfx.playSuccess();
+                transitionToFakeAlarm();
+            });
+
+            // Randomize Fake IP just for authenticity
+            const randomIp = `192.168.${Math.floor(Math.random() * 254) + 1}.${Math.floor(Math.random() * 254) + 1}`;
+            document.getElementById('fake-ip').innerText = randomIp;
+        }
+
+        // --- GENERATOR LOGIC ---
+        function selectTheme(theme) {
+            currentTheme = theme;
+            sfx.playBeep(400, 0.05);
+            
+            const btnGift = document.getElementById('theme-btn-gift');
+            const btnIq = document.getElementById('theme-btn-iq');
+
+            if (theme === 'gift') {
+                btnGift.className = "theme-select-btn p-4 rounded-xl border text-left transition-all bg-purple-950/20 border-purple-500/50 text-purple-200";
+                btnIq.className = "theme-select-btn p-4 rounded-xl border border-slate-800 text-left transition-all bg-slate-950 hover:bg-slate-900/50 text-slate-300";
+            } else {
+                btnIq.className = "theme-select-btn p-4 rounded-xl border text-left transition-all bg-rose-950/20 border-rose-500/50 text-rose-200";
+                btnGift.className = "theme-select-btn p-4 rounded-xl border border-slate-800 text-left transition-all bg-slate-950 hover:bg-slate-900/50 text-slate-300";
+            }
+        }
+
+        function generatePrankLink() {
+            const inputName = document.getElementById('target-name').value.trim();
+            if (!inputName) {
+                showCustomAlert("Form Belum Lengkap", "Harap masukkan nama temanmu dulu untuk membuat prank personal!");
+                sfx.playBuzzer();
+                return;
+            }
+
+            sfx.playSuccess();
+
+            // Constructing the URL
+            const encodedName = encodeURIComponent(inputName);
+            const baseUrl = window.location.href.split('?')[0];
+            const finalUrl = `${baseUrl}?name=${encodedName}&theme=${currentTheme}`;
+
+            const outputField = document.getElementById('generated-url');
+            outputField.value = finalUrl;
+
+            const outputArea = document.getElementById('link-output-area');
+            outputArea.classList.remove('hidden');
+            setTimeout(() => {
+                outputArea.classList.remove('scale-95', 'opacity-0');
+            }, 50);
+        }
+
+        function copyPrankLink() {
+            const outputField = document.getElementById('generated-url');
+            outputField.select();
+            document.execCommand('copy');
+            
+            sfx.playSuccess();
+            
+            const btnCopy = document.getElementById('btn-copy');
+            btnCopy.innerHTML = `<i class="fa-solid fa-check text-green-400"></i> Tersalin!`;
+            btnCopy.classList.add('bg-green-950/20', 'border-green-500/30', 'text-green-400');
+
+            setTimeout(() => {
+                btnCopy.innerHTML = `<i class="fa-solid fa-copy"></i> Salin`;
+                btnCopy.className = "px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap active:scale-95";
+            }, 2500);
+        }
+
+        function previewPrankSelf() {
+            const inputName = document.getElementById('target-name').value.trim() || "Kamu";
+            victimName = inputName;
+            
+            // Setel nama target ke seluruh bagian dokumen
+            document.querySelectorAll('.victim-name').forEach(el => el.innerText = victimName);
+            
+            // Sembunyikan form pembuat link
+            generatorSec.classList.add('hidden');
+            sfx.playSuccess();
+
+            // Masuk langsung ke tema yang dipilih saat ini
+            if (currentTheme === 'iq') {
+                victimIqWelcome.classList.remove('hidden');
+            } else {
+                victimGiftWelcome.classList.remove('hidden');
+            }
+        }
+
+        // --- VICTIM FLOW CONTROLLERS ---
+        function startGiftPrankChallenge() {
+            sfx.init();
+            sfx.playSuccess();
+            victimGiftWelcome.classList.add('hidden');
+            gameplayArea.classList.remove('hidden');
+            setupGiftFlow();
+        }
+
+        function startIqPrankChallenge() {
+            sfx.init();
+            sfx.playSuccess();
+            victimIqWelcome.classList.add('hidden');
+            gameplayArea.classList.remove('hidden');
+            setupIqFlow();
+        }
+
+        // --- GIFT THEME FLOW STAGES ---
+        function setupGiftFlow() {
+            currentStage = 1;
+            updateProgressBar("Verifikasi Keamanan (1/3)", 33);
+            
+            // Show Captcha Stage, hide others
+            stageCaptcha.classList.remove('hidden');
+            stageRunaway.classList.add('hidden');
+            stageIq.classList.add('hidden');
+        }
+
+        // --- IQ THEME FLOW STAGES ---
+        const iqQuestions = [
+            {
+                q: "Jika Anda sedang sendirian di kamar lalu mendadak mendengar suara tawa kuntilanak, tindakan apa yang paling logis menurut psikologi?",
+                options: [
+                    "Mengajaknya collab konten TikTok",
+                    "Pura-pura kerasukan balik biar dia yang canggung",
+                    "Mematikan lampu, nyalakan musik koplo",
+                    "Nanya 'Kok ketawa? Emang lucu?'"
+                ]
+            },
+            {
+                q: "Sebuah kapal tenggelam di perbatasan Indonesia-Malaysia. Di manakah sebaiknya kita menguburkan korban yang selamat?",
+                options: [
+                    "Di Indonesia",
+                    "Di Malaysia",
+                    "Di laut saja biar adil",
+                    "Orang selamat tidak usah dikubur woy! 😤"
+                ]
+            }
+        ];
+        let currentIqQuestionIdx = 0;
+
+        function setupIqFlow() {
+            currentStage = 1;
+            currentIqQuestionIdx = 0;
+            updateProgressBar(`Tes Inteligensi (Pertanyaan ${currentIqQuestionIdx + 1})`, 33);
+            
+            stageCaptcha.classList.add('hidden');
+            stageRunaway.classList.add('hidden');
+            stageIq.classList.remove('hidden');
+
+            renderIqQuestion();
+        }
+
+        function renderIqQuestion() {
+            const data = iqQuestions[currentIqQuestionIdx];
+            document.getElementById('iq-question-text').innerText = data.q;
+            
+            const container = document.getElementById('iq-options-container');
+            container.innerHTML = '';
+            
+            data.options.forEach((opt, idx) => {
+                // Let's make the 4th option always run away / do something funny in the second question
+                const isRunawayOption = (currentIqQuestionIdx === 1 && idx === 3);
+                
+                const btn = document.createElement('button');
+                btn.className = "w-full p-3.5 bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl text-left text-xs font-semibold text-slate-300 transition-all flex items-center justify-between group active:scale-[0.98]";
+                if (isRunawayOption) {
+                    btn.id = "runaway-option-btn";
+                    btn.addEventListener('mouseover', triggerOptionRunaway);
+                    btn.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        triggerOptionRunaway();
+                    });
+                } else {
+                    btn.onclick = () => selectIqAnswer(idx);
+                }
+                btn.innerHTML = `
+                    <span>${opt}</span>
+                    <i class="fa-solid fa-chevron-right text-slate-600 group-hover:text-rose-400 transition-colors"></i>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        // Runaway Option logic inside IQ questions
+        function triggerOptionRunaway(e) {
+            const btn = document.getElementById('runaway-option-btn');
+            sfx.playBeep(300, 0.05);
+            
+            // Randomly translate option button
+            const randX = (Math.random() - 0.5) * 120; // limit drift range
+            const randY = (Math.random() - 0.5) * 60;
+            
+            btn.style.transform = `translate(${randX}px, ${randY}px)`;
+            
+            runawayAttempts++;
+            if (runawayAttempts >= 4) {
+                // If they try to click it multiple times, we dynamically let them "click" it but trigger fake panic
+                btn.style.transform = 'none';
+                btn.addEventListener('click', () => {
+                    sfx.playSuccess();
+                    transitionToFakeAlarm();
+                });
+            }
+        }
+
+        function selectIqAnswer(idx) {
+            sfx.playBeep(600, 0.1);
+            
+            if (currentIqQuestionIdx === 0) {
+                // Move to second question
+                currentIqQuestionIdx++;
+                updateProgressBar(`Tes Inteligensi (Pertanyaan 2)`, 66);
+                renderIqQuestion();
+            } else {
+                // If they clicked any other option, just progress to the fake captcha!
+                currentStage = 2;
+                updateProgressBar("Menguji Konsistensi Mental", 80);
+                stageIq.classList.add('hidden');
+                stageCaptcha.classList.remove('hidden');
+            }
+        }
+
+        // --- CAPTCHA GAMEPLAY LOGIC ---
+        function clickFakeCaptcha(id) {
+            sfx.playBeep(450, 0.08);
+            
+            // Toggle visual selection
+            const btn = stageCaptcha.querySelectorAll('button')[id - 1];
+            if (btn.classList.contains('border-blue-500')) {
+                btn.classList.remove('border-blue-500', 'bg-blue-950/20');
+                btn.classList.add('border-slate-800', 'bg-slate-900');
+            } else {
+                btn.classList.remove('border-slate-800', 'bg-slate-900');
+                btn.classList.add('border-blue-500', 'bg-blue-950/20');
+            }
+        }
+
+        function refreshCaptcha() {
+            sfx.playBeep(350, 0.05);
+            // Just clear selections
+            stageCaptcha.querySelectorAll('button').forEach(btn => {
+                btn.classList.remove('border-blue-500', 'bg-blue-950/20');
+                btn.classList.add('border-slate-800', 'bg-slate-900');
+            });
+            showCustomAlert("Captcha Dimuat Ulang", "Gambar gagal dimuat dengan benar karena kualitas koneksi mental Anda.");
+        }
+
+        function verifyCaptcha() {
+            sfx.playBuzzer();
+            
+            // Always fail the first captcha verification to trigger maximum annoyance!
+            showCustomAlert(
+                "Verifikasi Gagal ❌", 
+                "Deteksi Robot mendeteksi Anda bergerak mencurigakan. Sila coba tekan tombol pencairan saldo utama saja."
+            );
+
+            // Directly push them to the RUNAWAY BUTTON stage!
+            currentStage = 3;
+            updateProgressBar("Pencairan Saldo Instan (Terakhir)", 95);
+            stageCaptcha.classList.add('hidden');
+            stageRunaway.classList.remove('hidden');
+        }
+
+        // --- THE UNCLICKABLE RUNAWAY BUTTON ---
+        function triggerRunaway(e) {
+            sfx.playBeep(350, 0.05);
+            
+            // Get boundaries of the parent area
+            const parent = stageRunaway;
+            const parentWidth = parent.clientWidth;
+            const parentHeight = parent.clientHeight;
+            
+            // Button dimensions
+            const btnWidth = runawayBtn.clientWidth;
+            const btnHeight = runawayBtn.clientHeight;
+
+            // Generate random positions (contain within limits)
+            const margin = 20;
+            const maxX = parentWidth - btnWidth - margin;
+            const maxY = parentHeight - btnHeight - margin;
+
+            // Calculate new coords relative to relative container
+            const newX = Math.max(margin, Math.random() * maxX);
+            const newY = Math.max(margin, Math.random() * maxY);
+
+            // Reposition absolute button
+            runawayBtn.style.left = `${newX}px`;
+            runawayBtn.style.top = `${newY}px`;
+            runawayBtn.style.transform = 'none'; // Clear center transform
+
+            runawayAttempts++;
+
+            // Create highly annoying messages based on attempt count
+            if (runawayAttempts === 4) {
+                showCustomAlert("Kejar Lebih Cepat!", "Koneksi Anda agak lambat, tombol hampir hangus! Klik dengan sigap!");
+            } else if (runawayAttempts === 8) {
+                showCustomAlert("Hampir Saja!", "Wah, ketangkasan jari Anda di bawah rata-rata. Cobalah sekali lagi dengan sekuat tenaga!");
+            } else if (runawayAttempts >= 12) {
+                // Automatically progress to fake panic mode to avoid infinite loop that might bore them
+                transitionToFakeAlarm();
+            }
+        }
+
+        // --- FAKE PANIC ALARM STAGE ---
+        function transitionToFakeAlarm() {
+            gameplayArea.classList.add('hidden');
+            alarmArea.classList.remove('hidden');
+            
+            // Alarm Audio Sound Effect
+            sfx.playAlarmLoop();
+
+            // Progress Bar simulation
+            let hackPercentage = 0;
+            const hackPercentText = document.getElementById('hack-percentage');
+            const hackProgressBar = document.getElementById('hack-progress-bar');
+
+            const hackInterval = setInterval(() => {
+                hackPercentage += Math.floor(Math.random() * 8) + 2;
+                if (hackPercentage > 100) hackPercentage = 100;
+                
+                hackPercentText.innerText = `${hackPercentage}%`;
+                hackProgressBar.style.width = `${hackPercentage}%`;
+
+                // Tone alarm speedup simulation based on %
+                if (hackPercentage % 10 === 0 && hackPercentage < 100) {
+                    sfx.playBeep(1000, 0.1, 'sawtooth');
+                }
+
+                if (hackPercentage >= 100) {
+                    clearInterval(hackInterval);
+                    setTimeout(() => {
+                        triggerFinalReveal();
+                    }, 1200);
+                }
+            }, 300);
+        }
+
+        function abortHackingPrank() {
+            sfx.playBuzzer();
+            showCustomAlert(
+                "Gagal Membatalkan ❌", 
+                "Akses Ditolak! Tombol pembatalan darurat sedang dikunci oleh server pusat. Silakan tunggu hingga sistem selesai."
+            );
+        }
+
+        // --- FINAL REVEAL (THE JOKE REVEALED!) ---
+        function triggerFinalReveal() {
+            sfx.stopAlarm();
+            alarmArea.classList.add('hidden');
+            revealArea.classList.remove('hidden');
+
+            // Play celebratory/joker sounds
+            sfx.playVictoryMelody();
+            
+            // Pop the confetti!
+            celebratePrank();
+        }
+
+        function celebratePrank() {
+            sfx.playSuccess();
+            // Confetti trigger using canvas-confetti library
+            confetti({
+                particleCount: 150,
+                spread: 80,
+                origin: { y: 0.6 }
+            });
+        }
+
+        function resetToGenerator() {
+            // Reset state
+            runawayAttempts = 0;
+            currentStage = 1;
+            
+            // Reset UI
+            window.history.replaceState({}, document.title, window.location.pathname);
+            revealArea.classList.add('hidden');
+            generatorSec.classList.remove('hidden');
+            document.getElementById('target-name').value = '';
+            document.getElementById('link-output-area').classList.add('hidden');
+        }
+
+        // --- HELPERS ---
+        function updateProgressBar(label, percentage) {
+            document.getElementById('game-status-label').innerText = label;
+            document.getElementById('game-progress-bar').style.width = `${percentage}%`;
+            document.getElementById('game-progress').innerText = `${currentStage} dari 3`;
+        }
+
+        function showCustomAlert(title, message) {
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-message').innerText = message;
+            
+            const overlay = document.getElementById('custom-alert-overlay');
+            const box = document.getElementById('custom-alert-box');
+            
+            overlay.classList.remove('hidden');
+            setTimeout(() => {
+                box.classList.remove('scale-95');
+                box.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeCustomAlert() {
+            sfx.playBeep(500, 0.05);
+            const overlay = document.getElementById('custom-alert-overlay');
+            const box = document.getElementById('custom-alert-box');
+            
+            box.classList.remove('scale-100');
+            box.classList.add('scale-95');
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+            }, 150);
+        }
+    </script>
+</body>
+</html>
